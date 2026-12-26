@@ -24,9 +24,9 @@ jobs:
           ./build/linux_host_test
           ./build/wayland_shell_test
           TRIADOS_STORAGE_DIR=/tmp/triad_vms TRIADOS_SHARED_DIR=/tmp/triad_shared ./cli/provision_guests.sh
-      - name: Build Native macOS SwiftUI + Virtualization.framework App
+      - name: Build & Codesign Native macOS .app Bundle
         if: runner.os == 'macOS'
         run: |
           swiftc -parse-as-library -DTRIADOS_MAC_SELFTEST hosts/macos/TriadMacHost.swift -o ./build/triad_mac_test
           ./build/triad_mac_test
-          swiftc -framework SwiftUI -framework AppKit -framework Virtualization hosts/macos/TriadMacHost.swift hosts/macos/TriadApp.swift -o ./build/BriansTriadOSApp
+          ./hosts/macos/build_mac_app_bundle.sh ./build

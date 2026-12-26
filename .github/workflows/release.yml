@@ -22,10 +22,10 @@ jobs:
           mkdir -p build dist
           cd build && cmake .. -DCMAKE_BUILD_TYPE=Release && cmake --build . -j && cd ..
           cp build/triados cli/provision_guests.sh dist/
-      - name: Build Native macOS GUI App
+      - name: Build & Codesign Native macOS .app Bundle
         if: runner.os == 'macOS'
         run: |
-          swiftc -framework SwiftUI -framework AppKit -framework Virtualization hosts/macos/TriadMacHost.swift hosts/macos/TriadApp.swift -o dist/BriansTriadOSApp
+          ./hosts/macos/build_mac_app_bundle.sh ./dist
       - name: Package Release Archive
         run: tar -czvf ${{ matrix.artifact }}-${{ github.ref_name }}.tar.gz -C dist .
       - name: Upload to GitHub Release
