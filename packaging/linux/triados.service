@@ -1,0 +1,13 @@
+[Unit]
+Description=BriansTriadOS Multi-OS Wayland & KVM Hypervisor Workspace
+After=graphical-session.target
+
+[Service]
+Type=simple
+ExecStartPre=/usr/local/share/triados/provision_guests.sh
+ExecStart=/usr/local/bin/triados
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=graphical-session.target
