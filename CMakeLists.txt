@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(BriansTriadOS VERSION 0.1.0 LANGUAGES CXX)
+project(BriansTriadOS VERSION 0.2.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -22,3 +22,12 @@ target_link_libraries(linux_host_test PRIVATE triados_core)
 
 add_executable(wayland_shell_test hosts/linux/wayland_shell_test.cpp)
 target_link_libraries(wayland_shell_test PRIVATE triados_core)
+
+add_executable(wayland_tab_bar_test hosts/linux/wayland_tab_bar_test.cpp)
+target_link_libraries(wayland_tab_bar_test PRIVATE triados_core)
+
+add_executable(linux_clipboard_test hosts/linux/linux_clipboard_test.cpp)
+target_link_libraries(linux_clipboard_test PRIVATE triados_core)
+
+add_executable(kvm_supervisor_test hosts/linux/kvm_supervisor_test.cpp)
+target_link_libraries(kvm_supervisor_test PRIVATE triados_core)
