@@ -19,3 +19,6 @@ target_link_libraries(core_test PRIVATE triados_core)
 
 add_executable(linux_host_test hosts/linux/linux_host_test.cpp)
 target_link_libraries(linux_host_test PRIVATE triados_core)
+
+add_executable(wayland_shell_test hosts/linux/wayland_shell_test.cpp)
+target_link_libraries(wayland_shell_test PRIVATE triados_core)
