@@ -1,0 +1,29 @@
+name: BriansTriadOS Dual-OS CI
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+jobs:
+  build-and-verify:
+    strategy:
+      matrix:
+        os: [ ubuntu-latest, macos-latest ]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Configure & Build C++20 Targets
+        run: |
+          mkdir -p build && cd build
+          cmake .. -DCMAKE_BUILD_TYPE=Release
+          cmake --build . -j
+      - name: Run Cross-Platform Tests
+        run: |
+          ./build/triados --self-test
+          ./build/core_test
+          ./build/linux_host_test
+      - name: Build & Verify Native macOS Swift Host
+        if: runner.os == 'macOS'
+        run: |
+          swiftc -parse-as-library -DTRIADOS_MAC_SELFTEST hosts/macos/TriadMacHost.swift -o ./build/triad_mac_test
+          ./build/triad_mac_test
