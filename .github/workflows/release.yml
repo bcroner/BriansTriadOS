@@ -22,14 +22,19 @@ jobs:
           mkdir -p build dist
           cd build && cmake .. -DCMAKE_BUILD_TYPE=Release && cmake --build . -j && cd ..
           cp build/triados cli/provision_guests.sh dist/
+      - name: Build Linux .deb & AppImage Packages
+        if: runner.os == 'Linux'
+        run: ./packaging/linux/build_linux_packages.sh ./build ./dist
       - name: Build & Codesign Native macOS .app Bundle
         if: runner.os == 'macOS'
-        run: |
-          ./hosts/macos/build_mac_app_bundle.sh ./dist
+        run: ./hosts/macos/build_mac_app_bundle.sh ./dist
       - name: Package Release Archive
         run: tar -czvf ${{ matrix.artifact }}-${{ github.ref_name }}.tar.gz -C dist .
       - name: Upload to GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           generate_release_notes: true
-          files: ${{ matrix.artifact }}-${{ github.ref_name }}.tar.gz
+          files: |
+            ${{ matrix.artifact }}-${{ github.ref_name }}.tar.gz
+            dist/*.deb
+            dist/*.AppImage

@@ -17,13 +17,19 @@ jobs:
           mkdir -p build && cd build
           cmake .. -DCMAKE_BUILD_TYPE=Release
           cmake --build . -j
-      - name: Run Cross-Platform C++20 & Provisioning Tests
+      - name: Run Cross-Platform C++20, Linux Wayland/KVM & Provisioning Tests
         run: |
           ./build/triados --self-test
           ./build/core_test
           ./build/linux_host_test
           ./build/wayland_shell_test
+          ./build/wayland_tab_bar_test
+          ./build/linux_clipboard_test
+          ./build/kvm_supervisor_test
           TRIADOS_STORAGE_DIR=/tmp/triad_vms TRIADOS_SHARED_DIR=/tmp/triad_shared ./cli/provision_guests.sh
+      - name: Build Linux .deb & AppImage Packages
+        if: runner.os == 'Linux'
+        run: ./packaging/linux/build_linux_packages.sh ./build ./dist
       - name: Build & Codesign Native macOS .app Bundle
         if: runner.os == 'macOS'
         run: |
