@@ -1,0 +1,1 @@
+/usr/bin/c++  -arch arm64 -Wl,-search_paths_first -Wl,-headerpad_max_install_names CMakeFiles/kvm_supervisor_test.dir/hosts/linux/kvm_supervisor_test.cpp.o -o kvm_supervisor_test  libtriados_net.a

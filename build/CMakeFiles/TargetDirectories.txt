@@ -1,0 +1,10 @@
+/Users/briancroner/Documents/GitHub/BriansTriadOS/build/CMakeFiles/triados_net.dir
+/Users/briancroner/Documents/GitHub/BriansTriadOS/build/CMakeFiles/triados.dir
+/Users/briancroner/Documents/GitHub/BriansTriadOS/build/CMakeFiles/core_test.dir
+/Users/briancroner/Documents/GitHub/BriansTriadOS/build/CMakeFiles/linux_host_test.dir
+/Users/briancroner/Documents/GitHub/BriansTriadOS/build/CMakeFiles/wayland_shell_test.dir
+/Users/briancroner/Documents/GitHub/BriansTriadOS/build/CMakeFiles/wayland_tab_bar_test.dir
+/Users/briancroner/Documents/GitHub/BriansTriadOS/build/CMakeFiles/linux_clipboard_test.dir
+/Users/briancroner/Documents/GitHub/BriansTriadOS/build/CMakeFiles/kvm_supervisor_test.dir
+/Users/briancroner/Documents/GitHub/BriansTriadOS/build/CMakeFiles/edit_cache.dir
+/Users/briancroner/Documents/GitHub/BriansTriadOS/build/CMakeFiles/rebuild_cache.dir

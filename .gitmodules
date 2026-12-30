@@ -1,0 +1,3 @@
+[submodule "deps/BriansSoftwareNet"]
+	path = deps/BriansSoftwareNet
+	url = https://github.com/bcroner/BriansSoftwareNet.git
