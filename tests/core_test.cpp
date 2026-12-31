@@ -130,7 +130,7 @@ static void test_plans(const fs::path& tmp) {
 
     HostInfo m = h; m.is_mac = m.is_arm = m.apple_hardware = true; m.virtiofsd = "";
     auto mw = plan_guest(c, m, OSKind::Windows11, "/run/t");
-    CHECK(mw.ok() && has(mw.qemu, "accel=hvf") && has(mw.qemu, "ramfb") && has(mw.qemu, "tpm-tis-device") && !has(mw.qemu, "memfd"));
+    CHECK(mw.ok() && has(mw.qemu, "accel=hvf") && has(mw.qemu, "ramfb") && has(mw.qemu, "tpm-tis-device,tpmdev=tpm0,ppi=off") && !has(mw.qemu, "memfd"));
     CHECK(shell_quote({"a b", "it's", "ok"}) == "'a b' 'it'\\''s' ok");
 }
 

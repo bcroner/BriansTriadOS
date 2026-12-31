@@ -198,7 +198,9 @@ LaunchPlan plan_guest(const Config& cfg, const HostInfo& host, OSKind os, const 
                               "type=unixio,path=" + sock.string(), "--terminate"},
                              sock});
         add({"-chardev", "socket,id=tpm,path=" + q(sock), "-tpmdev", "emulator,id=tpm0,chardev=tpm", "-device",
-             host.is_arm ? "tpm-tis-device,tpmdev=tpm0" : "tpm-crb,tpmdev=tpm0"});
+             // The TPM's 1 KB "physical presence" memory is smaller than a page on Apple silicon, and
+             // Hypervisor.framework refuses it. Windows does not need it.
+             host.is_mac ? "tpm-tis-device,tpmdev=tpm0,ppi=off" : host.is_arm ? "tpm-tis-device,tpmdev=tpm0" : "tpm-crb,tpmdev=tpm0"});
     }
 
     std::istringstream extra(g.extra_args);
