@@ -1,10 +1,13 @@
 cff-version: 1.2.0
-title: "BriansTriadOS: Cross-Platform Software OS Tab-Switcher for Linux, macOS, and Windows 11 Pro"
+message: "If you use this software, please cite it as below."
+title: "BriansTriadOS: Linux, macOS and Windows 11 Pro in one window"
 authors:
   - family-names: "Croner"
     given-names: "Brian Edward"
-    orcid: "https://orcid.org"
     affiliation: "RZN AI, LLC"
-repository-code: "https://github.com"
-version: "0.1.0"
-date-released: "2026-12-26"
+repository-code: "https://github.com/bcroner/BriansTriadOS"
+license:
+  - Apache-2.0
+  - GPL-3.0-only
+version: "0.3.0"
+date-released: "2026-12-31"

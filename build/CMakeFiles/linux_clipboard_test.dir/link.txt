@@ -1,1 +1,0 @@
-/usr/bin/c++  -arch arm64 -Wl,-search_paths_first -Wl,-headerpad_max_install_names CMakeFiles/linux_clipboard_test.dir/hosts/linux/linux_clipboard_test.cpp.o -o linux_clipboard_test  libtriados_net.a

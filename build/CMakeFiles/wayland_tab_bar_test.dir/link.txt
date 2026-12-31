@@ -1,1 +1,0 @@
-/usr/bin/c++  -arch arm64 -Wl,-search_paths_first -Wl,-headerpad_max_install_names CMakeFiles/wayland_tab_bar_test.dir/hosts/linux/wayland_tab_bar_test.cpp.o -o wayland_tab_bar_test  libtriados_net.a

@@ -1,68 +1,59 @@
 #pragma once
+// Which operating systems exist, what state each one is in, and which one has the screen.
 #include <array>
+#include <cstddef>
 #include <cstdint>
-#include <stdexcept>
+#include <optional>
 #include <string>
 #include <string_view>
 
 namespace triados::core {
 
-enum class OSKind : uint8_t {
-    Linux     = 0,
-    MacOS     = 1,
-    Windows11 = 2,
-    Count     = 3
-};
+enum class OSKind : uint8_t { Linux = 0, MacOS = 1, Windows11 = 2 };
+inline constexpr size_t kGuestCount = 3;
+inline constexpr std::array<OSKind, kGuestCount> kAllGuests{OSKind::Linux, OSKind::MacOS, OSKind::Windows11};
 
-enum class HostBackend : uint8_t {
-    AppleVirtualizationMetal, // macOS host: Virtualization.framework + Metal viewport
-    LinuxKvmWaylandVulkan     // Linux host: /dev/kvm + Wayland DMA-BUF / Vulkan viewport
-};
+constexpr size_t index_of(OSKind os) noexcept { return static_cast<size_t>(os); }
 
-struct GuestEnvironment {
-    OSKind           os;
-    std::string_view name;
-    std::string_view hotkey_hint;
-    uint32_t         vcpus;
-    uint64_t         ram_mb;
-    uint32_t         width;
-    uint32_t         height;
-    bool             running;
-    bool             focused;
-};
+constexpr std::string_view slug(OSKind os) noexcept {
+    constexpr std::array<std::string_view, kGuestCount> s{"linux", "macos", "win11"};
+    return s[index_of(os)];
+}
+constexpr std::string_view display_name(OSKind os) noexcept {
+    constexpr std::array<std::string_view, kGuestCount> s{"Linux", "macOS", "Windows 11 Pro"};
+    return s[index_of(os)];
+}
+constexpr std::optional<OSKind> parse_os(std::string_view s) noexcept {
+    for (OSKind os : kAllGuests)
+        if (s == slug(os)) return os;
+    if (s == "windows" || s == "windows11") return OSKind::Windows11;
+    return std::nullopt;
+}
 
+enum class GuestState : uint8_t { Stopped, Running, Stopping, Failed };
+
+constexpr std::string_view state_name(GuestState s) noexcept {
+    switch (s) {
+        case GuestState::Stopped:  return "stopped";
+        case GuestState::Running:  return "running";
+        case GuestState::Stopping: return "stopping";
+        case GuestState::Failed:   return "failed";
+    }
+    return "?";
+}
+
+// Tracks focus only. Run state is owned by GuestSupervisor, which watches the real processes.
 class TriadOrchestrator {
 public:
-    explicit TriadOrchestrator(HostBackend backend) noexcept : backend_(backend) {
-        envs_[0] = {OSKind::Linux,     "Linux (Ubuntu / Wayland)", "Option/Super + F1", 4, 8192,  3840, 2160, false, true};
-        envs_[1] = {OSKind::MacOS,     "macOS (Apple Silicon / XNU)", "Option/Super + F2", 4, 8192,  3840, 2160, false, false};
-        envs_[2] = {OSKind::Windows11, "Windows 11 Pro (UEFI + TPM)", "Option/Super + F3", 4, 16384, 3840, 2160, false, false};
+    OSKind focus(OSKind target) noexcept { return focused_ = target; }
+    OSKind cycle_tab(int step = 1) noexcept {
+        const int n = static_cast<int>(kGuestCount);
+        return focus(static_cast<OSKind>(((static_cast<int>(focused_) + step) % n + n) % n));
     }
-
-    void start_all() noexcept {
-        for (auto& env : envs_) env.running = true;
-    }
-
-    const GuestEnvironment& focus(OSKind target) noexcept {
-        const size_t idx = static_cast<size_t>(target);
-        for (size_t i = 0; i < envs_.size(); ++i) {
-            envs_[i].focused = (i == idx);
-        }
-        focused_idx_ = idx;
-        return envs_[focused_idx_];
-    }
-
-    const GuestEnvironment& cycle_tab() noexcept {
-        return focus(static_cast<OSKind>((focused_idx_ + 1) % envs_.size()));
-    }
-
-    [[nodiscard]] const GuestEnvironment& active() const noexcept { return envs_[focused_idx_]; }
-    [[nodiscard]] HostBackend backend() const noexcept { return backend_; }
+    [[nodiscard]] OSKind active() const noexcept { return focused_; }
 
 private:
-    HostBackend backend_;
-    std::array<GuestEnvironment, static_cast<size_t>(OSKind::Count)> envs_{};
-    size_t focused_idx_ = 0;
+    OSKind focused_ = OSKind::Linux;
 };
 
 } // namespace triados::core

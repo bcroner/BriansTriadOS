@@ -1,38 +1,55 @@
-name: BriansTriadOS Dual-OS CI
+name: CI
 on:
   push:
-    branches: [ main ]
+    branches: ['**']
   pull_request:
-    branches: [ main ]
+    branches: [main]
+permissions:
+  contents: read
 jobs:
-  build-and-verify:
-    strategy:
-      matrix:
-        os: [ ubuntu-latest, macos-latest ]
-    runs-on: ${{ matrix.os }}
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
-      - name: Configure & Build C++20 Targets
+        with: { submodules: true }
+      - name: Install tools
         run: |
-          mkdir -p build && cd build
-          cmake .. -DCMAKE_BUILD_TYPE=Release
-          cmake --build . -j
-      - name: Run Cross-Platform C++20, Linux Wayland/KVM & Provisioning Tests
+          sudo apt-get update
+          sudo apt-get install -y libsdl2-dev zlib1g-dev qemu-system-x86 ovmf swtpm virtiofsd shim-signed grub-efi-amd64-signed \
+            busybox-static mtools dosfstools fdisk zstd xvfb openbox xdotool xclip imagemagick linux-image-virtual desktop-file-utils
+          sudo chmod 644 /boot/vmlinuz-*
+          sudo chmod 666 /dev/kvm || true
+      - name: Build
+        run: cmake -B build && cmake --build build --parallel
+      - run: ctest --test-dir build --output-on-failure
+      - name: Unit tests with sanitizers
         run: |
-          ./build/triados --self-test
-          ./build/core_test
-          ./build/linux_host_test
-          ./build/wayland_shell_test
-          ./build/wayland_tab_bar_test
-          ./build/linux_clipboard_test
-          ./build/kvm_supervisor_test
-          TRIADOS_STORAGE_DIR=/tmp/triad_vms TRIADOS_SHARED_DIR=/tmp/triad_shared ./cli/provision_guests.sh
-      - name: Build Linux .deb & AppImage Packages
-        if: runner.os == 'Linux'
-        run: ./packaging/linux/build_linux_packages.sh ./build ./dist
-      - name: Build & Codesign Native macOS .app Bundle
-        if: runner.os == 'macOS'
+          cmake -B build-asan -DCMAKE_BUILD_TYPE=Debug -DTRIADOS_WINDOW=OFF -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined"
+          cmake --build build-asan --parallel --target core_test && ./build-asan/core_test
+      - name: End-to-end test with real virtual machines
         run: |
-          swiftc -parse-as-library -DTRIADOS_MAC_SELFTEST hosts/macos/TriadMacHost.swift -o ./build/triad_mac_test
-          ./build/triad_mac_test
-          ./hosts/macos/build_mac_app_bundle.sh ./build
+          mkdir -p shots
+          KVER=$(ls /lib/modules | grep -- -generic | sort -V | tail -1) ./tests/e2e.sh build/triados shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: screenshots, path: shots, if-no-files-found: ignore }
+      - name: Packages
+        run: |
+          desktop-file-validate packaging/linux/brianstriados.desktop
+          ./packaging/linux/build_linux_packages.sh build dist
+          sudo apt-get install -y ./dist/*.deb && triados --version
+  macos:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with: { submodules: true }
+      - name: Unit tests
+        run: cmake -B build && cmake --build build --parallel && ctest --test-dir build --output-on-failure
+      - name: Build the app
+        run: ./hosts/macos/build_mac_app_bundle.sh build
+      - name: Check virtual machine setup
+        run: |
+          export TRIADOS_STORAGE_DIR=$RUNNER_TEMP/vms TRIADOS_SHARED_DIR=$RUNNER_TEMP/shared
+          ./build/BriansTriadOS.app/Contents/MacOS/BriansTriadOS --self-test

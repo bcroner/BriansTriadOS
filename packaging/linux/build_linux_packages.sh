@@ -1,93 +1,47 @@
 #!/usr/bin/env bash
+# Builds a .deb, and an AppImage when linuxdeploy is available.
+# usage: build_linux_packages.sh [build directory] [output directory]
 set -euo pipefail
+repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
+build=$(cd "${1:-$repo/build}" && pwd)
+mkdir -p "${2:-$repo/dist}"; out=$(cd "${2:-$repo/dist}" && pwd)
+version=$(sed -n 's/^project(BriansTriadOS VERSION \([0-9.]*\).*/\1/p' "$repo/CMakeLists.txt")
+arch=$(dpkg --print-architecture)
+work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REPO_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
-BUILD_DIR="${1:-${REPO_ROOT}/build}"
-OUT_DIR="${2:-${REPO_ROOT}/dist}"
-VERSION="${TRIADOS_VERSION:-0.2.0}"
-ARCH="$(dpkg --print-architecture 2>/dev/null || echo amd64)"
-
-mkdir -p "${OUT_DIR}"
-
-if [ ! -f "${BUILD_DIR}/triados" ]; then
-    echo "[ERROR] ${BUILD_DIR}/triados not found. Build CMake targets first."
-    exit 1
-fi
-
-# ==============================================================================
-# 1. Build Debian / Ubuntu .deb Package (dpkg-deb)
-# ==============================================================================
-DEB_ROOT="${BUILD_DIR}/deb_pkg"
-rm -rf "${DEB_ROOT}"
-mkdir -p "${DEB_ROOT}/DEBIAN" \
-         "${DEB_ROOT}/usr/local/bin" \
-         "${DEB_ROOT}/usr/local/share/triados" \
-         "${DEB_ROOT}/usr/lib/systemd/user"
-
-cp "${BUILD_DIR}/triados" "${DEB_ROOT}/usr/local/bin/triados"
-chmod 0755 "${DEB_ROOT}/usr/local/bin/triados"
-
-cp "${REPO_ROOT}/cli/provision_guests.sh" "${DEB_ROOT}/usr/local/share/triados/provision_guests.sh"
-chmod 0755 "${DEB_ROOT}/usr/local/share/triados/provision_guests.sh"
-
-cp "${SCRIPT_DIR}/triados.service" "${DEB_ROOT}/usr/lib/systemd/user/triados.service"
-
-cat << CONTROL > "${DEB_ROOT}/DEBIAN/control"
+root=$work/deb
+DESTDIR=$root cmake --install "$build" --prefix /usr --strip >/dev/null
+install -Dm644 "$repo/LICENSE" "$root/usr/share/doc/brianstriados/copyright"
+mkdir -p "$root/DEBIAN" "$work/debian"
+echo "Source: brianstriados" > "$work/debian/control"
+libs=$(cd "$work" && dpkg-shlibdeps -O "$root/usr/bin/triados" | sed -n 's/^shlibs:Depends=//p')
+case $arch in
+  arm64) vm="qemu-system-arm, qemu-efi-aarch64" ;;
+  *)     vm="qemu-system-x86, ovmf" ;;
+esac
+cat > "$root/DEBIAN/control" <<C
 Package: brianstriados
-Version: ${VERSION}
-Section: utils
+Version: $version
+Section: otherosfs
 Priority: optional
-Architecture: ${ARCH}
+Architecture: $arch
 Maintainer: Brian Edward Croner <brian@rznai.com>
-Depends: qemu-system-x86, qemu-utils, swtpm, wl-clipboard
-Description: BriansTriadOS Cross-Platform Multi-OS Tab-Switcher
- Run Linux, macOS, and Windows 11 Pro concurrently over KVM and Wayland
- with Super+Tab viewport switching, AF_VSOCK clipboard sync, and virtio-fs.
-CONTROL
+Depends: $libs, $vm, swtpm, virtiofsd
+Homepage: https://github.com/bcroner/BriansTriadOS
+Description: Linux, macOS and Windows 11 Pro in one window
+ Runs each operating system in its own virtual machine with a tab for each,
+ a shared clipboard and a shared folder. macOS guests need a Mac.
+C
+deb=$out/brianstriados_${version}_$arch.deb
+dpkg-deb --build --root-owner-group "$root" "$deb" >/dev/null
+echo "Built $deb"
 
-DEB_FILE="${OUT_DIR}/brianstriados_${VERSION}_${ARCH}.deb"
-dpkg-deb --build --root-owner-group "${DEB_ROOT}" "${DEB_FILE}"
-
-# ==============================================================================
-# 2. Build Portable Linux AppDir & AppImage Bundle
-# ==============================================================================
-APPDIR="${BUILD_DIR}/BriansTriadOS.AppDir"
-rm -rf "${APPDIR}"
-mkdir -p "${APPDIR}/usr/bin" "${APPDIR}/usr/share/triados"
-
-cp "${BUILD_DIR}/triados" "${APPDIR}/usr/bin/triados"
-cp "${REPO_ROOT}/cli/provision_guests.sh" "${APPDIR}/usr/share/triados/provision_guests.sh"
-
-cat << 'APPRUN' > "${APPDIR}/AppRun"
-#!/usr/bin/env bash
-HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-exec "${HERE}/usr/bin/triados" "$@"
-APPRUN
-chmod 0755 "${APPDIR}/AppRun"
-
-cat << 'DESKTOP' > "${APPDIR}/brianstriados.desktop"
-[Desktop Entry]
-Type=Application
-Name=BriansTriadOS
-Comment=Multi-OS Wayland & KVM Workspace Switcher
-Exec=triados
-Icon=brianstriados
-Categories=System;Utility;
-Terminal=true
-DESKTOP
-
-# 1x1 valid PNG placeholder icon for desktop-file / AppImage compliance
-python3 -c 'import base64; open("'"${APPDIR}/brianstriados.png"'", "wb").write(base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="))'
-
-APPIMAGE_FILE="${OUT_DIR}/BriansTriadOS-${VERSION}-x86_64.AppImage"
-if command -v appimagetool >/dev/null 2>&1; then
-    ARCH=x86_64 appimagetool --appimage-extract-and-run "${APPDIR}" "${APPIMAGE_FILE}"
+if command -v linuxdeploy >/dev/null; then
+  app=$work/AppDir
+  DESTDIR=$app cmake --install "$build" --prefix /usr >/dev/null
+  (cd "$out" && LINUXDEPLOY_OUTPUT_VERSION=$version APPIMAGE_EXTRACT_AND_RUN=1 linuxdeploy --appdir "$app" \
+     -d "$repo/packaging/linux/brianstriados.desktop" -i "$repo/assets/brianstriados.svg" --output appimage >"$work/log" 2>&1) || { tail -20 "$work/log"; exit 1; }
+  ls "$out"/*.AppImage
 else
-    # Package self-extracting AppImage archive when appimagetool FUSE binary is absent
-    tar -czf "${APPIMAGE_FILE}" -C "${BUILD_DIR}" BriansTriadOS.AppDir
-    chmod 0755 "${APPIMAGE_FILE}"
+  echo "No AppImage: linuxdeploy is not installed"
 fi
-
-echo "[PASS] Linux packages built:"
-ls -lh "${DEB_FILE}" "${APPIMAGE_FILE}"

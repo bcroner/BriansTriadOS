@@ -1,40 +1,40 @@
-name: BriansTriadOS Dual-OS Release
+name: Release
 on:
   push:
-    tags:
-      - 'v*'
+    tags: ['v*']
 permissions:
   contents: write
 jobs:
-  build-release-assets:
-    strategy:
-      matrix:
-        include:
-          - os: ubuntu-latest
-            artifact: BriansTriadOS-linux
-          - os: macos-latest
-            artifact: BriansTriadOS-macos
-    runs-on: ${{ matrix.os }}
+  linux:
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
-      - name: Build Cross-Platform Binaries
+        with: { submodules: true }
+      - run: sudo apt-get update && sudo apt-get install -y libsdl2-dev zlib1g-dev dpkg-dev
+      - run: cmake -B build && cmake --build build --parallel && ctest --test-dir build --output-on-failure
+      - name: Get linuxdeploy
         run: |
-          mkdir -p build dist
-          cd build && cmake .. -DCMAKE_BUILD_TYPE=Release && cmake --build . -j && cd ..
-          cp build/triados cli/provision_guests.sh dist/
-      - name: Build Linux .deb & AppImage Packages
-        if: runner.os == 'Linux'
-        run: ./packaging/linux/build_linux_packages.sh ./build ./dist
-      - name: Build & Codesign Native macOS .app Bundle
-        if: runner.os == 'macOS'
-        run: ./hosts/macos/build_mac_app_bundle.sh ./dist
-      - name: Package Release Archive
-        run: tar -czvf ${{ matrix.artifact }}-${{ github.ref_name }}.tar.gz -C dist .
-      - name: Upload to GitHub Release
-        uses: softprops/action-gh-release@v2
+          mkdir -p "$RUNNER_TEMP/bin"
+          curl -fsSL -o "$RUNNER_TEMP/bin/linuxdeploy" https://github.com/linuxdeploy/linuxdeploy/releases/download/1-alpha-20251107-1/linuxdeploy-x86_64.AppImage
+          chmod +x "$RUNNER_TEMP/bin/linuxdeploy"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - run: ./packaging/linux/build_linux_packages.sh build dist
+      - uses: softprops/action-gh-release@v2
         with:
           generate_release_notes: true
+          fail_on_unmatched_files: true
           files: |
-            ${{ matrix.artifact }}-${{ github.ref_name }}.tar.gz
             dist/*.deb
             dist/*.AppImage
+  macos:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v5
+        with: { submodules: true }
+      - run: ./hosts/macos/build_mac_app_bundle.sh dist
+      - run: ditto -c -k --keepParent dist/BriansTriadOS.app "BriansTriadOS-${GITHUB_REF_NAME}-macos-arm64.zip"
+      - uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: BriansTriadOS-*-macos-arm64.zip

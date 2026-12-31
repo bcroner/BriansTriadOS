@@ -1,2 +1,0 @@
-/usr/bin/ar qc libtriados_net.a CMakeFiles/triados_net.dir/deps/BriansSoftwareNet/src/bs_net.c.o
-/usr/bin/ranlib libtriados_net.a

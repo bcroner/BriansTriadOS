@@ -1,13 +1,13 @@
 [Unit]
-Description=BriansTriadOS Multi-OS Wayland & KVM Hypervisor Workspace
+Description=BriansTriadOS workspace
+PartOf=graphical-session.target
 After=graphical-session.target
 
 [Service]
-Type=simple
-ExecStartPre=/usr/local/share/triados/provision_guests.sh
-ExecStart=/usr/local/bin/triados
-Restart=on-failure
-RestartSec=2
+ExecStart=/usr/bin/triados up
+ExecStop=/usr/bin/triados quit
+# Guests get 90 seconds to shut down.
+TimeoutStopSec=120
 
 [Install]
 WantedBy=graphical-session.target

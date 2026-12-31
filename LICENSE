@@ -1,2 +1,7 @@
 BriansTriadOS Dual License (Apache-2.0 OR GPL-3.0-only)
 Copyright (c) 2026 Brian Edward Croner / RZN AI, LLC
+
+You may use this software under either license, at your choice. The full texts are in
+LICENSES/Apache-2.0.txt and LICENSES/GPL-3.0-only.txt.
+
+hosts/linux/font8x8.hpp is in the public domain.

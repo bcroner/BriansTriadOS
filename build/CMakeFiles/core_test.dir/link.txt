@@ -1,1 +1,0 @@
-/usr/bin/c++  -arch arm64 -Wl,-search_paths_first -Wl,-headerpad_max_install_names CMakeFiles/core_test.dir/core/core_test.cpp.o -o core_test  libtriados_net.a

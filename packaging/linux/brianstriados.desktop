@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=BriansTriadOS
+Comment=Linux, macOS and Windows 11 Pro in one window
+Exec=triados up
+Icon=brianstriados
+Categories=System;Emulator;
+Keywords=virtual machine;vm;qemu;kvm;windows;
+StartupWMClass=brianstriados
