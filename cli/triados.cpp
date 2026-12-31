@@ -57,8 +57,8 @@ int doctor() {
     row("TPM (swtpm)   ", h.swtpm, h.is_mac ? "brew install swtpm (Windows 11 needs it)" : "install swtpm (Windows 11 needs it)");
     if (!h.is_mac) row("virtiofsd     ", h.virtiofsd, "install virtiofsd (shared folder)");
     row("clipboard     ", h.has_vdagent ? "qemu-vdagent" : "", "this QEMU lacks qemu-vdagent");
-    row("UEFI          ", h.uefi.code, "install ovmf / edk2-ovmf / qemu-efi-aarch64");
-    row("Secure Boot   ", h.uefi_secure.code, "no Secure Boot firmware found");
+    row("UEFI          ", h.uefi.code, h.is_mac ? "brew reinstall qemu" : "install ovmf / edk2-ovmf / qemu-efi-aarch64");
+    if (!h.is_mac) row("Secure Boot   ", h.uefi_secure.code, "no Secure Boot firmware found");
     std::cout << "\nGuests:\n";
     bool any = false;
     for (OSKind os : kAllGuests) {

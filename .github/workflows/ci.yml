@@ -52,4 +52,5 @@ jobs:
       - name: Check virtual machine setup
         run: |
           export TRIADOS_STORAGE_DIR=$RUNNER_TEMP/vms TRIADOS_SHARED_DIR=$RUNNER_TEMP/shared
+          mkdir -p "$TRIADOS_STORAGE_DIR/linux" && ./tests/mac_boot_disk.sh "$TRIADOS_STORAGE_DIR/linux/disk.img"
           ./build/BriansTriadOS.app/Contents/MacOS/BriansTriadOS --self-test

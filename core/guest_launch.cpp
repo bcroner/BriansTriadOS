@@ -84,7 +84,8 @@ LaunchPlan plan_guest(const Config& cfg, const HostInfo& host, OSKind os, const 
         if (host.qemu.empty())
             p.problems.push_back(host.is_mac ? "QEMU is not installed; run: brew install qemu swtpm" : "QEMU is not installed");
         const Firmware& fw = win ? host.uefi_secure : host.uefi;
-        if (!fw.ok()) p.problems.push_back("UEFI firmware not found (package ovmf, edk2-ovmf or qemu-efi-aarch64)");
+        if (!fw.ok()) p.problems.push_back(host.is_mac ? "this QEMU has no UEFI firmware; run: brew reinstall qemu"
+                                                      : "UEFI firmware not found (package ovmf, edk2-ovmf or qemu-efi-aarch64)");
         if (win && host.swtpm.empty()) p.problems.push_back("swtpm is not installed; Windows 11 needs a TPM");
         if (!host.hw_accel && cfg.get("accel") != "tcg") p.problems.push_back(host.accel_problem);
     }

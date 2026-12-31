@@ -14,6 +14,7 @@ final class AppleGuest: NSObject, Guest, VZVirtualMachineDelegate, VZVirtioSocke
     private var machine: VZVirtualMachine?
     private var agent: (connection: VZVirtioSocketConnection, stream: ClipboardStream)?
     private var progress: NSKeyValueObservation?
+    private var startedAt = Date.distantPast
 
     init(_ os: GuestOS, clipboard: ClipboardHub) {
         self.os = os
@@ -52,7 +53,9 @@ final class AppleGuest: NSObject, Guest, VZVirtualMachineDelegate, VZVirtioSocke
         vm.start { [weak self] result in
             MainActor.assumeIsolated {
                 switch result {
-                case .success: self?.state = .running
+                case .success:
+                    self?.startedAt = Date()
+                    self?.state = .running
                 case .failure(let error): self?.fail(error)
                 }
             }
@@ -98,7 +101,15 @@ final class AppleGuest: NSObject, Guest, VZVirtualMachineDelegate, VZVirtioSocke
         state = .failed
     }
 
-    nonisolated func guestDidStop(_ vm: VZVirtualMachine) { MainActor.assumeIsolated { ended() } }
+    nonisolated func guestDidStop(_ vm: VZVirtualMachine) {
+        MainActor.assumeIsolated {
+            // The firmware switches off when it finds nothing to boot; say so instead of just vanishing.
+            if state == .running, Date().timeIntervalSince(startedAt) < 10 {
+                message = "\(os.title) switched off right after starting, which usually means there is nothing to boot. Install it from an ARM64 ISO first."
+            }
+            ended()
+        }
+    }
     nonisolated func virtualMachine(_ vm: VZVirtualMachine, didStopWithError error: Error) { MainActor.assumeIsolated { fail(error) } }
 
     // MARK: Hardware

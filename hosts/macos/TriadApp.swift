@@ -237,14 +237,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 }
 
-/// Starts a real, empty virtual machine to prove that signing, entitlements and hardware setup
-/// are right. Run it with TRIADOS_STORAGE_DIR and TRIADOS_SHARED_DIR pointing at scratch folders.
+/// Starts a real virtual machine from the disk made by tests/mac_boot_disk.sh to prove that
+/// signing, entitlements and hardware setup are right. Run it with TRIADOS_STORAGE_DIR and TRIADOS_SHARED_DIR pointing at scratch folders.
 @MainActor
 private func selfTest() async {
     func finish(_ m: String, _ code: Int32) -> Never { print(m); exit(code) }
     guard ProcessInfo.processInfo.environment["TRIADOS_STORAGE_DIR"] != nil else { finish("set TRIADOS_STORAGE_DIR first", 2) }
     do {
         try Settings.set("linux.ram_mb", "1024")
+        try Settings.set("linux.vcpus", "1")
         try Settings.provision()
         let g = AppleGuest(.linux, clipboard: ClipboardHub())
         let c = try g.makeConfiguration()
@@ -253,7 +254,7 @@ private func selfTest() async {
         g.start()
         for _ in 0..<100 where g.state == .starting { try await Task.sleep(nanoseconds: 100_000_000) }
         guard g.state == .running else { finish("FAILED to start: \(g.message)", 1) }
-        try await Task.sleep(nanoseconds: 2_000_000_000)
+        try await Task.sleep(nanoseconds: 5_000_000_000)
         guard g.state == .running else { finish("FAILED to keep running: \(g.message)", 1) }
         g.forceStop()
         for _ in 0..<100 where g.state != .stopped { try await Task.sleep(nanoseconds: 100_000_000) }

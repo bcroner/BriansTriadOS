@@ -96,11 +96,13 @@ HostInfo probe_host() {
     }
 
     if (!h.qemu.empty()) {
-        h.has_vdagent = has_word(capture({h.qemu, "-chardev", "help"}), "qemu-vdagent");
-        const std::string devs = capture({h.qemu, "-device", "help"});
-        const std::string disp = capture({h.qemu, "-display", "help"});
+        // Newer QEMU answers "help" only once it knows the machine.
+        auto ask = [&](const char* what) { return capture({h.qemu, "-M", h.is_arm ? "virt" : "q35", what, "help"}); };
+        h.has_vdagent = has_word(ask("-chardev"), "qemu-vdagent");
+        const std::string devs = ask("-device");
+        const std::string disp = ask("-display");
         h.has_gl = has_word(disp, "egl-headless") && devs.find(h.is_arm ? "virtio-gpu-gl-pci" : "virtio-vga-gl") != std::string::npos;
-        const std::string aud = capture({h.qemu, "-audiodev", "help"});
+        const std::string aud = ask("-audiodev");
         const char* run = std::getenv("XDG_RUNTIME_DIR");
         std::error_code ec;
         h.audio = "none";
@@ -117,7 +119,8 @@ HostInfo probe_host() {
         if (!ec) share = (real.parent_path().parent_path() / "share/qemu").string();
     }
     if (h.is_arm) {
-        h.uefi = first_firmware({{share + "/edk2-aarch64-code.fd", share + "/edk2-arm-vars.fd"},
+        h.uefi = first_firmware({{share + "/edk2-aarch64-code.fd", share + "/edk2-aarch64-vars.fd"}, // QEMU 11+
+                                 {share + "/edk2-aarch64-code.fd", share + "/edk2-arm-vars.fd"},
                                  {"/usr/share/AAVMF/AAVMF_CODE.no-secboot.fd", "/usr/share/AAVMF/AAVMF_VARS.fd"},
                                  {"/usr/share/AAVMF/AAVMF_CODE.fd", "/usr/share/AAVMF/AAVMF_VARS.fd"},
                                  {"/usr/share/edk2/aarch64/QEMU_EFI-pflash.raw", "/usr/share/edk2/aarch64/vars-template-pflash.raw"},
